@@ -8,11 +8,10 @@
 **SoulMini** is a character-level decoder-only Transformer language model that
 you train from random initialization on Tiny Shakespeare. There are no
 pretrained weights, no pretrained tokenizers, and no Hugging Face models. It is
-plain PyTorch, CPU-only, and small enough to train in short sessions.
+plain PyTorch, CPU-only, and small enough to train in one sitting.
 
-The repository is a complete seven-day project: setup, benchmark, smoke test,
-training, checkpointing, sampling, and loss plotting. Every script runs from
-the repository root.
+One command runs the whole project: setup, dataset check, CPU benchmark,
+smoke test, overfit test, full training, loss plot, and text generation.
 
 ---
 
@@ -43,7 +42,39 @@ over 65 characters. Everything after that is learned from the text.
 
 ---
 
-## 2. Hardware target and expected performance
+## 2. Quick start
+
+One command:
+
+```bash
+bash run.sh
+```
+
+That is the whole project. The script:
+
+1. Creates `.venv` and installs CPU-only dependencies if needed.
+2. Downloads and verifies Tiny Shakespeare.
+3. Checks the tokenizer and prints the random baseline.
+4. Benchmarks the CPU and writes `config.json`.
+5. Runs a 30-step smoke test.
+6. Runs the overfit sanity test.
+7. Trains for 5,000 steps.
+8. Writes `loss.png` and generates a sample from `checkpoints/best.pt`.
+
+Useful variants:
+
+```bash
+bash run.sh --quick        # 30-step end-to-end test
+bash run.sh --steps 1000   # shorter training run
+bash run.sh --help
+```
+
+`run.sh` starts a fresh run. It is safe to rerun, but old logs and checkpoints
+are replaced.
+
+---
+
+## 3. Hardware target and expected performance
 
 This project is designed for a modest CPU-only machine. No CUDA or GPU is
 needed.
@@ -56,174 +87,44 @@ needed.
 | `< 50 ms/step` | `default` | 128 | 2 | 4 | 128 | 32 |
 | `>= 50 ms/step` | `small` | 64 | 2 | 4 | 64 | 16 |
 
-Estimated full-run performance for 5,000 steps with CPU-only PyTorch and 4
-threads:
+Estimated runtime for a 5,000-step run with CPU-only PyTorch and 4 threads:
 
 | Config | Params | Tokens/step | Step time | 5,000 steps |
 |---|---|---|---|---|
 | default | 421,504 | 4,096 | about 0.2 to 0.5 s | about 15 to 40 min |
 | small | 108,352 | 1,024 | about 0.05 to 0.15 s | about 5 to 12 min |
 
-Run `python3 bench.py` on your machine for the real numbers. Every evaluation
-also prints tokens/sec, so you can track throughput while training.
+The first setup can take longer if PyTorch must be downloaded. On later runs,
+`run.sh` reuses the virtual environment and the dataset.
+
+Every evaluation prints tokens/sec, so you can track the real speed on your
+machine.
 
 ---
 
-## 3. Setup
+## 4. One-day plan
 
-One command:
+A typical schedule with the `default` config:
 
-```bash
-bash setup.sh
-```
+| Stage | What happens | Time |
+|---|---|---|
+| 1 | Setup and dependency check | 1 min, or longer on first install |
+| 2 | Data and tokenizer check | under 1 min |
+| 3 | CPU benchmark and config | under 1 min |
+| 4 | Smoke and overfit tests | about 1 min |
+| 5 | Full 5,000-step training | about 15 to 40 min |
+| 6 | Loss plot and sample | under 1 min |
 
-Then activate the environment in each new shell:
+Total: about **20 to 45 minutes** after dependencies are installed. The
+`small` config is faster, roughly 5 to 12 minutes for training.
 
-```bash
-source .venv/bin/activate
-```
+What to watch:
 
-`setup.sh` is idempotent and does the following:
-
-1. Creates `.venv` if it is missing.
-2. Installs CPU-only PyTorch, numpy, and matplotlib if they are not already
-   importable.
-3. Downloads Tiny Shakespeare to `data/tinyshakespeare.txt` and verifies both
-   the size and the first line (`First Citizen:`).
-4. Prints the installed versions and the next command.
-
-Quick verification:
-
-```bash
-python3 data.py
-python3 bench.py
-python3 train.py --smoke
-```
-
-Expected results:
-
-- `data.py` prints `vocab size : 65` and `baseline loss (ln vocab): 4.1744`.
-- `bench.py` prints `CONFIG=default` or `CONFIG=small` and writes
-  `config.json`.
-- `train.py --smoke` finishes in under a minute and creates
-  `checkpoints/latest.pt`, `metrics.jsonl`, and `samples.txt`.
-
-> If the download fails twice, `setup.sh` generates a synthetic
-> public-domain-style corpus and prints a warning. Replace
-> `data/tinyshakespeare.txt` with the real file before trusting your loss
-> curve. If `python3` is too new for available PyTorch wheels, `setup.sh`
-> provisions a compatible Python through uv, without `sudo` and without
-> touching system Python.
-
-Repository layout:
-
-```text
-soul-mini/
-  data/tinyshakespeare.txt     downloaded corpus, about 1.1 MB
-  .venv/                       local virtual environment, gitignored
-  .gitignore
-  requirements.txt
-  README.md
-  setup.sh                     venv, dependencies, data verification
-  bench.py                     CPU calibration and config selection
-  data.py                      tokenizer, dataset, batching
-  model.py                     SoulMini Transformer
-  train.py                     training loop and checkpoints
-  generate.py                  prompt to sample CLI
-  plot_loss.py                 metrics.jsonl to loss.png
-  run_day1.sh ... run_day7.sh  convenience wrappers
-  Makefile                     setup, bench, smoke, train, sample, plot
-  assets/
-    soul-mini-architecture.svg
-```
-
-Generated during use: `config.json`, `checkpoints/`, `metrics.jsonl`,
-`samples.txt`, and `loss.png`. These are gitignored.
-
----
-
-## 4. Day-by-day commands
-
-Run from the repository root after setup and activation.
-
-### Day 1: environment, calibration, data
-
-```bash
-bash setup.sh
-python3 bench.py
-python3 data.py
-```
-
-Look for `CONFIG=default` or `CONFIG=small`, vocab size 65, baseline 4.1744,
-and a decoded sample that looks like Shakespeare.
-
-### Day 2: prove the pipeline works
-
-```bash
-python3 train.py --smoke
-python3 train.py --overfit-one-batch
-```
-
-Look for a smoke run under 60 seconds, a `=== SoulMini step ...` header in
-`samples.txt`, and `PASS` from the overfit test.
-
-### Day 3: first real run
-
-```bash
-python3 train.py --max-steps 250
-```
-
-Look for eval lines such as
-`eval step 250 | train 3.1... | val 3.2... | ... tok/s`. Validation loss
-should move below the random baseline.
-
-### Day 4: continue to 1,000 steps
-
-```bash
-python3 train.py --max-steps 1000 --resume
-python3 plot_loss.py
-```
-
-Look for a resumed step count, a falling validation loss, and `loss.png`.
-
-### Day 5: continue to 2,500 steps
-
-```bash
-python3 train.py --max-steps 2500 --resume
-python3 plot_loss.py
-```
-
-Validation loss should approach 2.5. Stretch idea: replace the corpus with a
-TinyStories-style public-domain or synthetic children's-story text of your
-own. Do not download a pretrained tokenizer or model.
-
-### Day 6: finish the 5,000-step run
-
-```bash
-python3 train.py --max-steps 5000 --resume
-python3 plot_loss.py
-```
-
-Look for a best validation loss well under 2.3 and recognizable words in
-`samples.txt`.
-
-### Day 7: sample and inspect
-
-```bash
-python3 generate.py --ckpt checkpoints/best.pt --prompt "ROMEO:" --max-new-tokens 500
-python3 generate.py --ckpt checkpoints/best.pt --prompt "JULIET:" --temperature 0.7 --top-k 40
-python3 plot_loss.py
-```
-
-Look for speaker names, line breaks, and recognizable English words. A 0.42M
-parameter model trained for 5,000 steps is a learning project, not a chatbot.
-
-Convenience wrappers:
-
-```bash
-bash run_day1.sh   # ... through run_day7.sh
-make day1          # ... through day7
-```
+- `CONFIG=default` or `CONFIG=small` from the benchmark.
+- `vocab size : 65` and `baseline loss (ln vocab): 4.1744`.
+- `PASS` from the overfit test.
+- Validation loss falling from about 4.17 toward 2.3 or lower.
+- Recognizable words in the final sample.
 
 ---
 
@@ -284,16 +185,16 @@ flags override the file.
 
 ## 7. Success criteria checklist
 
-- [ ] `bash setup.sh` exits 0 and `data/tinyshakespeare.txt` starts with
+- [ ] `bash run.sh` completes without errors.
+- [ ] `data/tinyshakespeare.txt` is about 1.1 MB and starts with
       `First Citizen:`.
 - [ ] `python3 data.py` prints vocab size 65 and baseline 4.1744.
 - [ ] `python3 model.py` shows an initial loss in `[3.9, 4.4]`.
-- [ ] `python3 train.py --smoke` finishes in under 60 seconds and creates the
-      expected checkpoint, metrics, and sample files.
-- [ ] `python3 train.py --overfit-one-batch` prints `PASS`.
-- [ ] After the full run, validation loss is below 2.3.
+- [ ] The smoke test finishes in under 60 seconds.
+- [ ] The overfit test prints `PASS`.
+- [ ] Final validation loss is below 2.3.
 - [ ] Generated text contains recognizable English words and speaker names.
-- [ ] `python3 plot_loss.py` writes `loss.png` with a descending loss curve.
+- [ ] `loss.png` shows a descending loss curve.
 
 ---
 
@@ -337,8 +238,12 @@ Verify with `wc -c data/tinyshakespeare.txt` (about 1.1 MB) and
 
 **Generation says checkpoint not found**
 
-Train first with `python3 train.py --smoke`. `sample` defaults to
-`checkpoints/best.pt`; use `--ckpt checkpoints/latest.pt` if needed.
+Run `bash run.sh --quick` first, or resume training with:
+
+```bash
+source .venv/bin/activate
+python3 train.py --max-steps 5000 --resume
+```
 
 ---
 
@@ -359,10 +264,67 @@ runtime.
   <https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt>
 - The synthetic fallback corpus is generated locally from a fixed word list
   and is clearly marked with `data/SYNTHETIC_DATA.txt`.
-- TinyStories is mentioned only as an optional Day 5 stretch corpus. No
-  TinyStories data or models are included or downloaded.
+- TinyStories is mentioned only as an optional stretch corpus. No TinyStories
+  data or models are included or downloaded.
 
 ---
+
+## Project layout
+
+```text
+soul-mini/
+  assets/soul-mini-architecture.svg
+  data/tinyshakespeare.txt     downloaded corpus, about 1.1 MB
+  .venv/                       local virtual environment, gitignored
+  .gitignore
+  requirements.txt
+  README.md
+  run.sh                       one-command pipeline
+  setup.sh                     environment and data bootstrap
+  bench.py                     CPU calibration and config selection
+  data.py                      tokenizer, dataset, batching
+  model.py                     SoulMini Transformer
+  train.py                     training loop and checkpoints
+  generate.py                  prompt to sample CLI
+  plot_loss.py                 metrics.jsonl to loss.png
+  Makefile                     convenience targets
+```
+
+Generated during use: `config.json`, `checkpoints/`, `metrics.jsonl`,
+`samples.txt`, and `loss.png`. These are gitignored.
+
+## Manual controls
+
+The Python tools still work on their own:
+
+```bash
+source .venv/bin/activate
+python3 data.py
+python3 bench.py
+python3 train.py --smoke
+python3 train.py --overfit-one-batch
+python3 train.py --max-steps 5000
+python3 plot_loss.py
+python3 generate.py --ckpt checkpoints/best.pt --prompt "ROMEO:"
+```
+
+Resume a previous run:
+
+```bash
+python3 train.py --max-steps 5000 --resume
+```
+
+Make targets:
+
+```bash
+make run
+make bench
+make smoke
+make overfit
+make train
+make sample
+make plot
+```
 
 ## Implementation notes
 
@@ -371,8 +333,7 @@ runtime.
   vocabulary has 65 characters and the embedding and output matrices are
   shared.
 - Training writes a sample on the first evaluation, the final evaluation, and
-  every fifth evaluation. This guarantees that a 30-step smoke run leaves a
-  sample in `samples.txt`.
+  every fifth evaluation.
 - `--smoke` saves `latest.pt`, and `best.pt` if missing, at the end of the
   run.
 - `best.pt` is saved immediately whenever validation loss improves.

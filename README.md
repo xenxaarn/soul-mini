@@ -66,11 +66,12 @@ Useful variants:
 ```bash
 bash run.sh --quick        # 30-step end-to-end test
 bash run.sh --steps 1000   # shorter training run
+bash run.sh --resume       # continue from checkpoints/latest.pt
 bash run.sh --help
 ```
 
-`run.sh` starts a fresh run. It is safe to rerun, but old logs and checkpoints
-are replaced.
+`run.sh` starts a fresh run unless you pass `--resume`. A fresh run replaces
+the old logs and checkpoints. Use `--resume` after an interruption.
 
 ---
 

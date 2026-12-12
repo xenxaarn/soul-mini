@@ -4,6 +4,7 @@ __pycache__/
 checkpoints/
 *.pt
 *.png
+!assets/training-loss.png
 data/*.txt
 metrics.jsonl
 samples.txt

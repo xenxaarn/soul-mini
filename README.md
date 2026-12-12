@@ -73,6 +73,16 @@ bash run.sh --help
 `run.sh` starts a fresh run unless you pass `--resume`. A fresh run replaces
 the old logs and checkpoints. Use `--resume` after an interruption.
 
+### Example result
+
+A completed 5,000-step run with the `default` config produced this curve:
+
+![soul-mini training loss](assets/training-loss.png)
+
+- Final train loss: 1.6857
+- Final validation loss: 1.8377
+- Best validation loss: 1.8377 at step 5,000
+
 ---
 
 ## 3. Hardware target and expected performance
@@ -275,6 +285,7 @@ runtime.
 ```text
 soul-mini/
   assets/soul-mini-architecture.svg
+  assets/training-loss.png     example loss curve from a completed run
   data/tinyshakespeare.txt     downloaded corpus, about 1.1 MB
   .venv/                       local virtual environment, gitignored
   .gitignore

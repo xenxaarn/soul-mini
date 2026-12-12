@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+checkpoints/
+*.pt
+*.png
+data/*.txt
+metrics.jsonl
+samples.txt
+config.json
+.DS_Store

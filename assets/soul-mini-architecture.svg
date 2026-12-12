@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 940" width="900" height="940" role="img" aria-labelledby="title desc">
+  <title id="title">SoulMini architecture</title>
+  <desc id="desc">Token and positional embeddings feed a stack of pre-LayerNorm Transformer blocks with causal self-attention and GELU MLPs, then a final LayerNorm and a weight-tied language-model head.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2f5d9a"/>
+    </marker>
+    <style>
+      .box { fill: #eef4ff; stroke: #2f5d9a; stroke-width: 2; rx: 10; }
+      .inner { fill: #ffffff; stroke: #5b8bd0; stroke-width: 1.6; rx: 8; }
+      .accent { fill: #fff4e5; stroke: #c77700; stroke-width: 2; rx: 10; }
+      .label { fill: #1b2430; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 17px; text-anchor: middle; dominant-baseline: middle; }
+      .small { fill: #33475b; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+      .note { fill: #5a2d00; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 13px; text-anchor: middle; dominant-baseline: middle; }
+      .flow { stroke: #2f5d9a; stroke-width: 2.2; fill: none; marker-end: url(#arrow); }
+      .plain { stroke: #2f5d9a; stroke-width: 2.2; fill: none; }
+      .frame { fill: #f7fbff; stroke: #7aa3d6; stroke-width: 2; stroke-dasharray: 8 6; rx: 14; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="940" fill="#ffffff"/>
+
+  <!-- token ids -->
+  <rect class="box" x="250" y="24" width="400" height="54"/>
+  <text class="label" x="450" y="51">token ids (batch, time)</text>
+  <line class="flow" x1="450" y1="78" x2="450" y2="112"/>
+
+  <!-- embeddings -->
+  <rect class="box" x="100" y="116" width="300" height="84"/>
+  <text class="label" x="250" y="145">token embedding</text>
+  <text class="small" x="250" y="170">vocab 65 to d_model</text>
+
+  <rect class="box" x="500" y="116" width="300" height="84"/>
+  <text class="label" x="650" y="145">learned positional embedding</text>
+  <text class="small" x="650" y="170">ctx to d_model</text>
+
+  <line class="plain" x1="250" y1="200" x2="435" y2="243"/>
+  <line class="plain" x1="650" y1="200" x2="465" y2="243"/>
+  <circle cx="450" cy="250" r="24" fill="#fff4e5" stroke="#c77700" stroke-width="2"/>
+  <text class="label" x="450" y="250" style="font-size: 22px;">+</text>
+
+  <line class="flow" x1="450" y1="274" x2="450" y2="304"/>
+
+  <!-- dropout -->
+  <rect class="box" x="310" y="308" width="280" height="48"/>
+  <text class="label" x="450" y="332">dropout</text>
+  <line class="flow" x1="450" y1="356" x2="450" y2="386"/>
+
+  <!-- transformer block -->
+  <rect class="frame" x="130" y="390" width="640" height="252"/>
+  <text class="small" x="450" y="414" style="font-size: 15px; fill: #2f5d9a;">Transformer block, repeated n_layer times</text>
+
+  <rect class="inner" x="170" y="432" width="560" height="76"/>
+  <text class="label" x="450" y="456">LayerNorm - Causal multi-head self-attention</text>
+  <text class="small" x="450" y="482">residual add</text>
+
+  <line class="flow" x1="450" y1="508" x2="450" y2="532"/>
+
+  <rect class="inner" x="170" y="536" width="560" height="76"/>
+  <text class="label" x="450" y="560">LayerNorm - MLP (4x expansion, GELU)</text>
+  <text class="small" x="450" y="586">residual add</text>
+
+  <rect class="accent" x="752" y="458" width="126" height="58"/>
+  <text class="note" x="815" y="477">causal mask</text>
+  <text class="note" x="815" y="497">future positions</text>
+  <text class="note" x="815" y="513">blocked</text>
+
+  <line class="flow" x1="450" y1="642" x2="450" y2="676"/>
+
+  <!-- final norm -->
+  <rect class="box" x="290" y="680" width="320" height="52"/>
+  <text class="label" x="450" y="706">final LayerNorm</text>
+  <line class="flow" x1="450" y1="732" x2="450" y2="766"/>
+
+  <!-- lm head -->
+  <rect class="accent" x="230" y="770" width="440" height="62"/>
+  <text class="label" x="450" y="793">LM head (d_model to vocab)</text>
+  <text class="note" x="450" y="815">weights tied to the token embedding</text>
+
+  <line class="flow" x1="450" y1="832" x2="450" y2="866"/>
+
+  <!-- logits -->
+  <rect class="box" x="250" y="870" width="400" height="50"/>
+  <text class="label" x="450" y="895">logits, then cross-entropy loss</text>
+</svg>

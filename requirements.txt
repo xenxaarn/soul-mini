@@ -1,0 +1,6 @@
+# CPU-only PyTorch is installed from:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# (setup.sh does this automatically.)
+torch
+numpy
+matplotlib

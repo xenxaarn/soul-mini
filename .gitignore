@@ -2,6 +2,8 @@
 __pycache__/
 *.pyc
 checkpoints/
+checkpoints-tinystories/
+runs/
 *.pt
 *.png
 !assets/training-loss.png
